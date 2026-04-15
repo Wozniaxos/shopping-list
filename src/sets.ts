@@ -28,6 +28,8 @@ export const SETS = [
       getProductWithQuantity(PRODUCTS_BY_NAME.Rodzynki),
       getProductWithQuantity(PRODUCTS_BY_NAME.Zakwas_z_buraków),
       getProductWithQuantity(PRODUCTS_BY_NAME.Dzem),
+      getProductWithQuantity(PRODUCTS_BY_NAME.Łosoś),
+      getProductWithQuantity(PRODUCTS_BY_NAME.Ser_zółty),
     ],
   },
   {

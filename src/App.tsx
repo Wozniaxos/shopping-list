@@ -12,17 +12,65 @@ const App: React.FC = () => {
   const [showProductSearch, setShowProductSearch] = useState(false);
 
   useEffect(() => {
-    // Ładowanie danych z localStorage
-    const savedList = localStorage.getItem("shoppingList");
-    if (savedList) {
-      setShoppingList(JSON.parse(savedList));
+    // Check if there is a shared list in the URL
+    const params = new URLSearchParams(window.location.search);
+    const sharedListBase64 = params.get("list");
+
+    if (sharedListBase64) {
+      try {
+        const decodedString = decodeURIComponent(atob(sharedListBase64));
+        const parsedList = JSON.parse(decodedString);
+        setShoppingList(parsedList);
+        
+        // Remove the query parameter from the URL to prevent re-loading on refresh
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (error) {
+        console.error("Failed to parse shared list", error);
+      }
+    } else {
+      // Ładowanie danych z localStorage
+      const savedList = localStorage.getItem("shoppingList");
+      if (savedList) {
+        try {
+          setShoppingList(JSON.parse(savedList));
+        } catch (e) {
+          console.error("Failed to parse local storage list", e);
+        }
+      }
     }
   }, []);
 
   useEffect(() => {
     // Zapisywanie danych do localStorage
-    localStorage.setItem("shoppingList", JSON.stringify(shoppingList));
+    if (Object.keys(shoppingList).length >= 0) {
+      // Small check to prevent saving empty object on initial mount before load occurs 
+      // Actually, saving empty object is fine because of how the sync works, but
+      // stringifying ensures it's always up-to-date.
+      localStorage.setItem("shoppingList", JSON.stringify(shoppingList));
+    }
   }, [shoppingList]);
+
+  const handleShare = async () => {
+    try {
+      const jsonString = JSON.stringify(shoppingList);
+      const encodedString = btoa(encodeURIComponent(jsonString));
+      const shareUrl = `${window.location.origin}${window.location.pathname}?list=${encodedString}`;
+
+      if (navigator.share) {
+        await navigator.share({
+          title: "Our Shopping List",
+          text: "Here is the updated shopping list!",
+          url: shareUrl,
+        });
+      } else {
+        await navigator.clipboard.writeText(shareUrl);
+        alert("Link copied to clipboard! You can paste it to your wife.");
+      }
+    } catch (error) {
+      console.error("Error sharing list:", error);
+      alert("Failed to share the list.");
+    }
+  };
 
   const addProductToShoppingList = (product: { name: string; category: string }) => {
     const updatedList = { ...shoppingList };
@@ -88,7 +136,7 @@ const App: React.FC = () => {
   return (
     <div className="container">
       
-      {/* Przycisk Clear Bought Items */}
+      {/* Przycisk Clear Bought Items i Share */}
       {!showProductSearch && !showSetSearch && (
         <div className="header-actions">
           <button
@@ -97,6 +145,13 @@ const App: React.FC = () => {
             style={{ backgroundColor: "#FF9800", color: "#fff" }} // Overriding just color for specific logic
           >
             Clear Bought
+          </button>
+          <button
+            onClick={handleShare}
+            className="action-btn"
+            style={{ backgroundColor: "#4CAF50", color: "#fff" }}
+          >
+            Share List
           </button>
           <button
             onClick={onReset}
